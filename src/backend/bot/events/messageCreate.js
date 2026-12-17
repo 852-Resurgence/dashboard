@@ -1,4 +1,9 @@
 import { parseLevelUpMessage, upsertLevel } from '../../services/levels.js';
+import {
+  checkCitizenRequirements,
+  MIN_INTRO_LENGTH,
+  sendTemporaryNotice,
+} from '../../services/citizen.js';
 import { getDb } from '../../db/client.js';
 import logger from '../../logger.js';
 import env from '../../config/env.js';
@@ -25,17 +30,15 @@ export default async function messageCreate(message) {
   }
 
   // ── Introduction validation ───────────────────────────────────
-  if (message.channel.id === env.discord.channels.intro) {
-    if (message.author.id === message.client.user?.id) return;
+  if (message.guild.id === env.discord.guildId && message.channel.id === env.discord.channels.intro) {
+    if (message.author.bot) return;
 
-    const hasCitizen = message.member.roles.cache.has(env.ranks.citizen);
-
-    if (message.content.length < 160) {
+    if (message.content.length < MIN_INTRO_LENGTH) {
       await message.delete();
-      const notice = await message.channel.send(
-        `<@${message.author.id}>, your introduction must be at least 160 characters long.`
+      await sendTemporaryNotice(
+        message.channel, message.author.id,
+        `Introductions must be at least ${MIN_INTRO_LENGTH} characters long.`
       );
-      setTimeout(() => notice.delete().catch(() => {}), 15000);
       logger.info(
         `Rejected introduction from ${message.author.username} — too short (${message.content.length} chars)`
       );
@@ -49,15 +52,15 @@ export default async function messageCreate(message) {
     `).run(message.author.id);
 
     db.prepare(`
-      INSERT INTO member_introductions (discord_id, username, content, submitted_at, is_current)
-      VALUES (?, ?, ?, datetime('now'), 1)
-    `).run(message.author.id, message.author.username, message.content);
+      INSERT INTO member_introductions (discord_id, username, content, message_id)
+      VALUES (?, ?, ?, ?)
+    `).run(message.author.id, message.author.username, message.content, message.id);
 
-    if (!hasCitizen) {
-      await message.member.roles.add(env.ranks.citizen);
-      logger.info(`Citizen role granted to ${message.author.username} (${message.author.id})`);
-    } else {
+    if (message.member.roles.cache.has(env.ranks.citizen)) {
       logger.info(`Re-introduction recorded for ${message.author.username} (${message.author.id})`);
+      return;
     }
+
+    await checkCitizenRequirements(message.member);
   }
 }
