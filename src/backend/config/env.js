@@ -20,6 +20,7 @@ export const env = {
     clientSecret:  require('DISCORD_CLIENT_SECRET'),
     botToken:      require('DISCORD_BOT_TOKEN'),
     guildId:       require('DISCORD_GUILD_ID'),
+    rulesMessageId: require('DISCORD_RULES_MESSAGE_ID'),
     redirectUri:   require('DISCORD_REDIRECT_URI'),
     roles: {
       admin: require('DISCORD_ROLE_ADMIN'),
@@ -29,6 +30,7 @@ export const env = {
       modLog:       require('DISCORD_MOD_LOG_CHANNEL'),
       levelUp:      require('DISCORD_LEVELUP_CHANNEL'),
       intro:        require('DISCORD_INTRO_CHANNEL'),
+      rules:        require('DISCORD_RULES_CHANNEL'),
       ventApproval: require('DISCORD_VENT_APPROVAL_CHANNEL'),
       ventPosts:    require('DISCORD_VENT_POSTS_CHANNEL'),
     },
